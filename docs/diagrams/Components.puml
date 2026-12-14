@@ -1,36 +1,95 @@
 @startuml
-title Innova AI — целевая архитектура платформы
-skinparam componentStyle rectangle
 skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageFontStyle bold
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam defaultFontColor #18324B
+skinparam defaultFontSize 14
+skinparam titleFontSize 22
+skinparam packageFontSize 16
+skinparam packageBorderColor #BACBDB
+skinparam componentBackgroundColor white
+skinparam componentBorderColor #738CA2
+skinparam databaseBackgroundColor white
+skinparam databaseBorderColor #238477
+skinparam queueBackgroundColor white
+skinparam queueBorderColor #BA7836
+skinparam arrowColor #526B82
+skinparam arrowFontColor #344D63
+skinparam arrowFontSize 13
+skinparam roundcorner 12
+skinparam nodesep 46
+skinparam ranksep 40
 
-[Сайт / Telegram / Avito] as Channels
-[Личный кабинет] as Cabinet
-[API\nКомпания, права и лимиты] as API
-[Диалог\nСостояние и квалификация] as Dialog
-[Поиск по базе знаний] as Search
-[Индексация сайта и файлов] as Indexer
-[Маскирование контактов] as Privacy
-cloud "LLM и embeddings" as AI
-database "PostgreSQL + pgvector" as DB
-queue "Redis" as Broker
-[Обработчик Celery] as Worker
-cloud "CRM / webhook / Telegram" as Destinations
+title Innova AI   /   Целевая архитектура платформы
 
-Channels --> API
-Cabinet --> API
-API --> Dialog
-API --> Indexer
-Dialog --> Search
-Dialog --> Privacy : история и контекст
-Search --> Privacy : запрос
-Indexer --> Privacy : фрагменты
-Privacy --> AI : очищенные данные
-Search --> DB : поиск по компании
-Indexer --> DB : индекс
-Dialog --> DB : диалог, лид, задание
-Worker --> DB : задания и статусы
-Worker --> Destinations : доставка
-DB --> [Публикатор] : ожидающие задания
-[Публикатор] --> Broker : ID задания
-Broker --> Worker
+package "Каналы и управление" #EDF4FF {
+  [Веб-чат] as Web
+  [Telegram-бот] as Bot
+  [Avito] as Avito
+  [Личный кабинет] as Cabinet
+  component "<b>FastAPI  ·  POST /message</b>\nКанал, компания и лимиты" as API
+  component "<b>Управление компанией</b>\nПрава, тариф и настройки" as Admin
+  Web --> API
+  Bot --> API
+  Avito --> API
+  Cabinet --> Admin
+  Admin -right-> API : правила
+}
+
+package "RAG · Поиск" #E6F7F1 {
+  component "<b>Сканер сайта и файлы</b>\nТекст и источник" as Sources
+  component "<b>Индексация</b>\nРазбиение на фрагменты" as Indexer
+  database "<b>PostgreSQL · pgvector</b>\nДокументы и векторы" as Vectors
+  component "<b>Поиск по базе компании</b>\nФильтр по tenant_id" as Search
+  Sources -right-> Indexer
+  Indexer --> Vectors : индекс
+  Search -up-> Vectors : top-k
+}
+
+package "Диалог" #EDF4FF {
+  component "<b>AgentService</b>\nСессия, история и контекст" as Agent
+  component "<b>Машина состояний</b>\nНамерение, поля и контакт" as State
+  component "<b>Сборка заявки</b>\nКонтакт, квалификация и резюме" as Lead
+  database "<b>PostgreSQL</b>\nДиалоги, заявки и outbox" as DB
+  Agent --> State : состояние
+  State --> Lead : проверенные поля
+  Lead --> DB : единая транзакция
+}
+
+package "AI · Модели" #F3EFFF {
+  component "<b>PiiSanitizer</b>\nМаскирование контактов" as PII
+  component "<b>Embeddings</b>\nВекторы текста" as Embed
+  component "<b>AG2</b>\nОтвет, намерение, поля" as LLM
+  component "<b>OpenRouter</b>\nВнешние модели" as Provider
+  PII --> Embed
+  PII --> LLM
+  Embed --> Provider
+  LLM --> Provider
+}
+
+package "Доставка заявок" #FFF4E4 {
+  component "<b>Публикатор outbox</b>\nЧтение ожидающих заданий" as Publisher
+  queue "Redis" as Broker
+  component "<b>Celery worker</b>\nПроверка статуса и повторы" as Worker
+  [amoCRM] as CRM
+  [Webhook] as Hook
+  [Telegram менеджера] as Manager
+  Publisher -right-> Broker : job_id
+  Broker -right-> Worker
+  Worker --> CRM
+  Worker --> Hook
+  Worker --> Manager
+}
+
+Admin --> Sources : загрузка
+API --> Agent : AgentMessageRequest\nканал, ID, текст
+Agent -left-> Search : поиск
+Agent --> PII : контекст
+Indexer --> PII : текст фрагментов
+Search --> PII : запрос
+LLM --> State : AgentDecision
+DB --> Publisher : задания
+Worker -up-> DB : попытки и статусы
 @enduml
