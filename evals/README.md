@@ -170,6 +170,21 @@ Runner вызывает обычный `AgentService` и сохраняет ит
 docker compose -f docker-compose.eval.yml run --rm eval-runner --limit 100
 ```
 
+Для проверки [#11](https://github.com/KNG-Labs/innova-ai/issues/11) отдельно
+запустите два прежних вопроса из версии до `ca151b4`. Они используют тот же
+корпус и не входят в расчёт метрик основного набора из 100 вопросов.
+
+```bash
+EVAL_JEV_MODEL=jev-1.14.0 docker compose -f docker-compose.eval.yml run --rm eval-runner \
+  --dataset evals/datasets/contact_hours.json --split regression
+```
+
+Сверьте `actual_output` в `test_cases.json` и обе метрики ответа в `results.json`.
+В `gen_test_hours_01` ожидается телефон отдела продаж без расписания,
+в `gen_cal_hours_02` — время закрытия отдела (20:30) без телефона и графика
+всего салона. В `manifest.json` проверьте, что `judge.response_models`
+содержит только `jev-1.14.0`.
+
 После работы остановите только eval-окружение:
 
 ```bash
