@@ -2,7 +2,7 @@
 
 ## Полный прогон для агента
 
-Запускайте из корня репозитория в Bash. Готовые датасеты включают 100 одиночных вопросов, 9 тестовых и 3 калибровочных диалога. Нужны Docker Compose и настроенные ключи OpenRouter и TypeSafe в существующем `.env`. Агент, embeddings и судья выполняют платные вызовы.
+Запускайте из корня репозитория в Bash. Готовые датасеты включают 102 одиночных вопроса, 9 тестовых и 3 калибровочных диалога. Нужны Docker Compose и настроенные ключи OpenRouter и TypeSafe в существующем `.env`. Агент, embeddings и судья выполняют платные вызовы.
 
 ```bash
 (
@@ -49,11 +49,9 @@ LLM-судьи и без fallback на LLM. Сам агент по-прежне�
 
 ## Создать новый датасет
 
-Прежние синтетические datasets `generation`, `retrieval`, `business` и их corpus
-manifest удалены. Новые goldens создаёт скрипт `python -m evals.generate`;
-запускайте его при подготовке нового набора. Команды ниже выполняются из
-корня репозитория. Первый набор уже содержит 100 goldens; повторная генерация
-нужна только для нового набора.
+Готовый [набор вопросов](datasets/generation/golden.dataset.json) можно
+использовать сразу. Запускайте `python -m evals.generate` из корня проекта
+только для создания нового набора.
 
 Источник — JSON-массив документов `title`/`content` из `docs/RAG/Agent_memory.txt`.
 Скрипт использует `generate_goldens_from_contexts` из гайда DeepEval: каждый
@@ -164,10 +162,10 @@ Runner вызывает обычный `AgentService` и сохраняет ит
 ошибка анализа останавливает оценку. Этот фильтр не является универсальным
 детектором любых секретов: используйте только подготовленные тестовые данные.
 
-По умолчанию `--split test --limit 5`. Для набора до 100 goldens:
+По умолчанию `--split test --limit 5`. Для всех вопросов из готового набора:
 
 ```bash
-docker compose -f docker-compose.eval.yml run --rm eval-runner --limit 100
+docker compose -f docker-compose.eval.yml run --rm eval-runner --limit 102
 ```
 
 После работы остановите только eval-окружение:
@@ -258,7 +256,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -p pytest_asyncio.plugin -q \
 В тесте генерации Synthesizer и OpenRouterModel подменены; внешних вызовов нет.
 В остальных тестах работают настоящие метрики DeepEval, но ответы Jev и агента подменяются.
 Это проверка подключения, приватности и сбора контекста; качество моделей она
-не измеряет. Пример подготовки временной БД — в `docs/DEVELOPMENT.md`.
+не измеряет. Пример подготовки временной БД — в [инструкции по разработке](../docs/DEVELOPMENT.md#тестирование).
 
 Документация: [Answer Relevancy](https://deepeval.com/docs/metrics-answer-relevancy),
 [Faithfulness](https://deepeval.com/docs/metrics-faithfulness),

@@ -1,0 +1,50 @@
+@startuml
+title Innova AI — целевой путь от вопроса до доставки заявки
+hide footbox
+skinparam shadowing false
+
+actor "Пользователь" as User
+participant "API и диалог" as App
+database "PostgreSQL\n+ pgvector" as DB
+participant "AI" as AI
+participant "Публикатор" as Publisher
+queue "Redis" as Queue
+participant "Celery" as Worker
+participant "CRM" as CRM
+
+loop Для каждого сообщения до готовности заявки
+  User -> App : Сообщение через канал
+  App -> DB : Определить компанию, загрузить сессию и историю
+  App -> App : Замаскировать контакты
+  opt Нужна справка
+    App -> AI : Очищенный поисковый запрос
+    AI --> App : Вектор
+    App -> DB : Найти фрагменты в базе компании
+    DB --> App : Фрагменты с источниками
+  end
+  App -> AI : Очищенные сообщение, история и контекст
+  AI --> App : Ответ, намерение, изменения полей
+  App -> App : Проверить намерение, поля и контакт
+  alt Только справка или заявка неполна
+    App -> DB : Сохранить ход диалога и изменения
+    App --> User : Ответ или уточнение
+  else Заявка подтверждена и заполнена
+    App -> DB : Сохранить диалог, лид и задание одной транзакцией
+    DB --> App : Транзакция завершена
+    App --> User : Подтвердить приём заявки
+  end
+end
+
+== Фоновая доставка после фиксации задания ==
+Publisher -> DB : Получить ожидающее задание
+Publisher -> Queue : ID задания
+Queue -> Worker : Задание
+Worker -> DB : Проверить статус и зафиксировать попытку
+Worker -> CRM : Передать заявку
+alt CRM подтвердила приём
+  CRM --> Worker : Подтверждение
+  Worker -> DB : delivered
+else Исход неизвестен
+  Worker -> DB : needs_review
+end
+@enduml

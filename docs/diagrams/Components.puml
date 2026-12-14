@@ -1,0 +1,36 @@
+@startuml
+title Innova AI — целевая архитектура платформы
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+[Сайт / Telegram / Avito] as Channels
+[Личный кабинет] as Cabinet
+[API\nКомпания, права и лимиты] as API
+[Диалог\nСостояние и квалификация] as Dialog
+[Поиск по базе знаний] as Search
+[Индексация сайта и файлов] as Indexer
+[Маскирование контактов] as Privacy
+cloud "LLM и embeddings" as AI
+database "PostgreSQL + pgvector" as DB
+queue "Redis" as Broker
+[Обработчик Celery] as Worker
+cloud "CRM / webhook / Telegram" as Destinations
+
+Channels --> API
+Cabinet --> API
+API --> Dialog
+API --> Indexer
+Dialog --> Search
+Dialog --> Privacy : история и контекст
+Search --> Privacy : запрос
+Indexer --> Privacy : фрагменты
+Privacy --> AI : очищенные данные
+Search --> DB : поиск по компании
+Indexer --> DB : индекс
+Dialog --> DB : диалог, лид, задание
+Worker --> DB : задания и статусы
+Worker --> Destinations : доставка
+DB --> [Публикатор] : ожидающие задания
+[Публикатор] --> Broker : ID задания
+Broker --> Worker
+@enduml

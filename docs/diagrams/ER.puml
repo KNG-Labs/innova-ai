@@ -1,0 +1,78 @@
+@startuml
+title Innova AI — целевая модель данных
+hide methods
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+entity "Компании" as Tenant {
+  * id : UUID <<PK>>
+  --
+  plan
+  settings : JSON
+}
+entity "Пользователи" as Users {
+  * id : UUID <<PK>>
+  --
+  tenant_id : UUID
+  channel
+  anonymous_id
+}
+entity "Диалоги" as Sessions {
+  * id : UUID <<PK>>
+  --
+  tenant_id : UUID
+  user_id : UUID
+  state
+}
+entity "Сообщения" as Messages {
+  * id : UUID <<PK>>
+  --
+  session_id : UUID
+  role
+  content
+}
+entity "Заявки" as Leads {
+  * id : UUID <<PK>>
+  --
+  tenant_id : UUID
+  session_id : UUID <<unique>>
+  contact : JSON
+  qualification : JSON
+  priority
+  summary
+}
+entity "Задания доставки" as Jobs {
+  * id : UUID <<PK>>
+  --
+  lead_id : UUID
+  destination
+  status
+  attempts
+  last_error
+  delivered_at
+}
+entity "Документы" as Docs {
+  * id : UUID <<PK>>
+  --
+  tenant_id : UUID
+  source
+  content
+}
+entity "Фрагменты" as Chunks {
+  * id : UUID <<PK>>
+  --
+  document_id : UUID
+  content
+  embedding : vector
+}
+
+Tenant ||--o{ Users
+Tenant ||--o{ Sessions
+Tenant ||--o{ Leads
+Tenant ||--o{ Docs
+Docs ||--o{ Chunks
+Users ||--o{ Sessions
+Sessions ||--o{ Messages
+Sessions ||--o| Leads
+Leads ||--o{ Jobs
+@enduml
