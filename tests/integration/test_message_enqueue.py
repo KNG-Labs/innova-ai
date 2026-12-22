@@ -56,7 +56,7 @@ async def test_ready_lead_enqueues_once(client) -> None:
         json={
             "anonymous_id": "enqueue-user",
             "channel": "website",
-            "content": "Хочу Camry, 3 млн, кредит, Иван +79991234567",
+            "content": "Хочу купить Toyota Camry, бюджет 3 млн, в кредит. Мой номер +79991234567",
         },
     )
     resp = await client.post(
@@ -64,12 +64,55 @@ async def test_ready_lead_enqueues_once(client) -> None:
         json={
             "anonymous_id": "enqueue-user",
             "channel": "website",
-            "content": "Хочу Camry, 3 млн, кредит, Иван +79991234567",
+            "content": "Хочу купить Toyota Camry, бюджет 3 млн, в кредит. Мой номер +79991234567",
         },
     )
     assert resp.status_code == 200
     assert len(fake_queue.enqueued) == 1
     assert fake_queue.enqueued[0].destination == "fake"
+
+
+@pytest.mark.parametrize("proposed_state", ["LEAD_READY", "CONTACT_CAPTURE"])
+async def test_ready_lead_states(client, proposed_state) -> None:
+    fake_queue = FakeQueueClient()
+    app.state.queue_client = fake_queue
+    app.state.delivery_provider = "fake"
+    app.state.llm_client = FakeAg2AgentClient(
+        responses=[
+            agent_decision(
+                answer="Готово!",
+                intent="lead_request",
+                next_state=proposed_state,
+                qualification_patch={
+                    "car_model": "Toyota Camry",
+                    "budget": "3 млн",
+                    "purchase_type": "кредит",
+                },
+                extracted_contact={"phone": "[PHONE_1]"},
+                missing_fields=[],
+                lead_ready=True,
+            ),
+        ]
+    )
+
+    response = await client.post(
+        "/message",
+        json={
+            "anonymous_id": "enqueue-user",
+            "channel": "website",
+            "content": "Хочу купить Toyota Camry, бюджет 3 млн, в кредит. Мой номер +79991234567",
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["state"] == "LEAD_READY"
+    assert data["missing_fields"] == []
+    assert len(fake_queue.enqueued) == 1
+    async with app.state.db_session_maker() as db:
+        lead = await db.get(Lead, UUID(data["lead_id"]))
+        assert lead is not None
+        assert lead.status == "ready"
 
 
 @pytest.fixture
@@ -112,7 +155,11 @@ async def contact_capture(client):
     ],
 )
 async def test_last_contact_completes_lead_when_llm_reply_fails(
-    client, contact_capture, failure, contact, expected_contact
+    client,
+    contact_capture,
+    failure,
+    contact,
+    expected_contact,
 ) -> None:
     class _FailingAgent:
         def generate_reply(self, **kwargs):
