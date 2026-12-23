@@ -1,17 +1,24 @@
 {
-  "version": 1,
   "skills": {
     "deepeval": {
-      "source": "confident-ai/deepeval",
-      "sourceType": "github",
+      "computedHash": "55c8d336b5cfed32a4ea055ae3480291f52debd696db54f9df4b54db9f5d3b26",
       "skillPath": "skills/deepeval/SKILL.md",
-      "computedHash": "1513200bf41565e1bf84146882166bfb772d96887b0733f320eae5aa86443748"
+      "source": "confident-ai/deepeval",
+      "sourceType": "github"
+    },
+    "grilling-v2": {
+      "commit": "1a2a5974d996976b13cf10ea71d848e85214bc4d",
+      "computedHash": "bf47cac1fb08cae9a030f67d630f3a91cf97fd960b43d89664efb282fa3d0fdb",
+      "skillPath": "skills/grilling-v2/SKILL.md",
+      "source": "futorio/grilling-v2",
+      "sourceType": "github"
     },
     "typesafe-ai": {
-      "source": "typesafe-ai/skills",
-      "sourceType": "github",
+      "computedHash": "a6d55f954bdee91ffcb208c42fe31cfba71594bc4d6bf63c0fed22bdb81df3d9",
       "skillPath": "skills/typesafe-ai/SKILL.md",
-      "computedHash": "15e077333436b1e63e526c7c7559202816f4848dabefd3aa3d4c91988fd181b5"
+      "source": "typesafe-ai/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
